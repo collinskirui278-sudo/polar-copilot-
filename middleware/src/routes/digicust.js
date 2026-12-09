@@ -56,6 +56,7 @@ function normalizeEacCountry(input) {
 }
 
 const uploadFields = upload.fields([
+  { name: 'files', maxCount: 20 },
   { name: 'commercialInvoice', maxCount: 1 },
   { name: 'packingList', maxCount: 1 },
   { name: 'billOfLading', maxCount: 1 },
