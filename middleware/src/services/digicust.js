@@ -5,7 +5,7 @@
 const axios = require('axios')
 const FormData = require('form-data')
 
-const DIGICUST_API_URL = 'https://eu.digicust.com/v1/declarations'
+const DIGICUST_API_URL = 'https://api.eu.digicust.com/api/6b18903aa5892e940777ffb2/6b189056a5892e94077ffba/cases'
 
 // Send one document to Digicust for classification
 async function sendToDigicust(fileBuffer, fileName, fileType = 'import') {
