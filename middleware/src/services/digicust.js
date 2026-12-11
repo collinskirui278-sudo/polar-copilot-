@@ -1,101 +1,47 @@
-// Digicust Service - Global Classification
-// Polar Copilot uses Digicust ONLY for reading + HS classification
-// Client files MANUALLY in iCMS after validation - Digicust never files
+const axios = require('axios');
+const FormData = require('form-data');
 
-const axios = require('axios')
-const FormData = require('form-data')
+const STRATEGIES = {
+  'kenya-import': 'strategy-kenya-import-6b1890-6b1892cc',
+  'kenya-export': 'strategy-kenya-export-6b1890-6b1892ea',
+  'uganda-import': 'strategy-uganda-import-6b1890-6b189301',
+  'uganda-export': 'strategy-uganda-export-6b1890-6b189313',
+  'tanzania-import': 'strategy-tanzania-import-6b1890-6b189324',
+  'tanzania-export': 'strategy-tanzania-export-6b1890-6b189335',
+  'rwanda-import': 'strategy-rwanda-import-6b1890-6b189345',
+  'rwanda-export': 'strategy-rwanda-export-6b1890-6b189355',
+  'burundi-import': 'strategy-burundi-import-6b1890-6b189365',
+  'burundi-export': 'strategy-burundi-export-6b1890-6b189376',
+  'dr-congo-import': 'strategy-dr-congo-import-6b1890-6b189386',
+  'dr-congo-export': 'strategy-dr-congo-export-6b1890-6b189397',
+  'somalia-import': 'strategy-somalia-import-6b1890-6b1893a7',
+  'somalia-export': 'strategy-somalia-export-6b1890-6b1893b8',
+  'south-sudan-import': 'strategy-south-sudan-import-6b1890-6b1893c8',
+  'south-sudan-export': 'strategy-south-sudan-export-6b1890-6b1893dc',
+};
 
-const DIGICUST_API_URL = 'https://api.eu.digicust.com/api/6b18903aa5892e940777ffb2/6b189056a5892e940777ffba/cases'
+async function processWithDigicust(fileBuffer, fileName, country, direction) {
+  const key = `${country.toLowerCase()}-${direction.toLowerCase()}`;
+  const strategyId = STRATEGIES[key];
+  if (!strategyId) throw new Error('Unknown strategy: ' + key);
 
-// Send one document to Digicust for classification
-async function sendToDigicust(fileBuffer, fileName, fileType = 'import') {
-  if (!process.env.DIGICUST_API_KEY) {
-    return {
-      success: false,
-      error: 'DIGICUST_API_KEY not set in .env - Get key from Digicust dashboard',
-      mock: true
-    }
-  }
+  const form = new FormData();
+  form.append('files', fileBuffer, fileName);
+  form.append('strategyId', strategyId);
+  form.append('caseData', JSON.stringify({ reference: fileName }));
 
-  try {
-    const form = new FormData()
-    form.append('document', fileBuffer, fileName)
-    form.append('type', fileType)
-
-    const res = await axios.post(DIGICUST_API_URL, form, {
+  const response = await axios.post(
+    process.env.DIGICUST_API_URL,
+    form,
+    {
       headers: {
-        ...form.getHeaders(),
-        'Authorization': `Bearer ${process.env.DIGICUST_API_KEY}`
+        Authorization: `Bearer ${process.env.DIGICUST_API_KEY}`,
+        ...form.getHeaders()
       },
-      timeout: 60000 // 60 sec - Digicust can be slow on big PDFs
-    })
-
-    // Digicust returns: { declaration_id: "decl_123", status: "processing" }
-    return {
-      success: true,
-      declaration_id: res.data.declaration_id,
-      status: res.data.status || 'processing',
-      estimated_completion: res.data.estimated_completion || '2min',
-      raw: res.data
+      timeout: 120000
     }
-  } catch (err) {
-    console.error('Digicust error:', err.response?.data || err.message)
-    return {
-      success: false,
-      error: err.response?.data?.message || err.message,
-      status: err.response?.status
-    }
-  }
+  );
+  return response.data;
 }
 
-// Get result after Digicust finishes - called from webhook or polling
-async function getDigicustResult(declarationId) {
-  if (!process.env.DIGICUST_API_KEY) {
-    return { success: false, error: 'No API key' }
-  }
-
-  try {
-    const res = await axios.get(`${DIGICUST_API_URL}/${declarationId}`, {
-      headers: {
-        'Authorization': `Bearer ${process.env.DIGICUST_API_KEY}`
-      }
-    })
-
-    // Normalise Digicust response to Polar Copilot format
-    const d = res.data
-    return {
-      success: true,
-      declaration_id: declarationId,
-      status: d.status,
-      // Extract what we need for KRA validation
-      extracted: {
-        invoiceNo: d.invoice_number || d.invoice_no || null,
-        supplier: d.supplier_name || d.sender_name || null,
-        total: d.total_amount || d.invoice_total || null,
-        currency: d.currency || 'USD',
-        hsCodes: (d.line_items || []).map(item => ({
-          description: item.description,
-          hsCode: item.hs_code || item.tariff_code,
-          confidence: item.confidence || null,
-          qty: item.quantity,
-          value: item.value
-        })),
-        errors: d.validation_errors || d.errors || [],
-        warnings: d.warnings || []
-      },
-      raw: d
-    }
-  } catch (err) {
-    return { success: false, error: err.message }
-  }
-}
-
-// Convert Digicust HS (can be 10-11 digits EU) to EAC 8-digit for Kenya
-function toEAC_HS(hsCode) {
-  if (!hsCode) return null
-  const clean = String(hsCode).replace(/\D/g,'').replace(/\s/g, '')
-  // Take first 8 digits - first 6 are global WCO, next 2 are EAC
-  return clean.substring(0, 8)
-}
-
-module.exports = { sendToDigicust, getDigicustResult, toEAC_HS }
+module.exports = { processWithDigicust };
