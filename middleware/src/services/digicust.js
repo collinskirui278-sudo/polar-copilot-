@@ -44,4 +44,4 @@ async function processWithDigicust(fileBuffer, fileName, country, direction) {
   return response.data;
 }
 
-module.exports = { processWithDigicust };
+module.exports = { processWithDigicust, sendToDigicust: processWithDigicust };
