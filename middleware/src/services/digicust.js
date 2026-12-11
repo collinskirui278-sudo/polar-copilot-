@@ -21,8 +21,13 @@ const STRATEGIES = {
 };
 
 async function processWithDigicust(fileBuffer, fileName, country, direction) {
-  const safeCountry = (country || 'kenya').toString().toLowerCase();
-  const safeDirection = (direction || 'import').toString().toLowerCase();
+  let safeCountry = (country || 'kenya').toString().toLowerCase().trim();
+let safeDirection = (direction || 'import').toString().toLowerCase().trim();
+// Lovable bug: it sometimes sends "import" as country
+if (safeCountry === 'import' || safeCountry === 'export') {
+  safeDirection = safeCountry;
+  safeCountry = 'kenya';
+}
   const key = `${safeCountry}-${safeDirection}`;
   const strategyId = STRATEGIES[key];
   if (!strategyId) throw new Error('Unknown strategy: ' + key);
