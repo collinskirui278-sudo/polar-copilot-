@@ -2,7 +2,7 @@ const axios = require('axios');
 const FormData = require('form-data');
 
 const STRATEGIES = {
-  'kenya-import': 'strategy-kenya-import-6b1890-6b1892cc',
+  'kenya-import': '6b1892cca5892e940777fff3',
   'kenya-export': 'strategy-kenya-export-6b1890-6b1892ea',
   'uganda-import': 'strategy-uganda-import-6b1890-6b189301',
   'uganda-export': 'strategy-uganda-export-6b1890-6b189313',
