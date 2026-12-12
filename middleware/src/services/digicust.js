@@ -32,28 +32,35 @@ if (safeCountry === 'import' || safeCountry === 'export') {
   const strategyId = STRATEGIES[key];
   if (!strategyId) throw new Error('Unknown strategy: ' + key);
 
+  
   const form = new FormData();
   form.append('files', fileBuffer, fileName);
   form.append('strategyId', strategyId);
   form.append('caseData', JSON.stringify({ reference: fileName }));
 
+  console.log('[DIGICUST] Sending to:', process.env.DIGICUST_API_URL);
+  console.log('[DIGICUST] StrategyId:', strategyId, 'File:', fileName, 'Size:', fileBuffer.length);
+
   try {
-  const response = await axios.post(
-    process.env.DIGICUST_API_URL,
-    form,
-    {
-      headers: {
-        Authorization: `Bearer ${process.env.DIGICUST_API_KEY}`,
-        ...form.getHeaders()
-      },
-      timeout: 120000
-    }
-  );
-  return response.data;
-} catch (err) {
-  console.log('DIGICUST 400 REASON:', JSON.stringify(err.response?.data));
-  throw err;
+    const response = await axios.post(
+      process.env.DIGICUST_API_URL,
+      form,
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.DIGICUST_API_KEY}`,
+          ...form.getHeaders()
+        },
+        timeout: 30000
+      }
+    );
+    console.log('[DIGICUST] Got response status:', response.status);
+    console.log('[DIGICUST] Got response data:', JSON.stringify(response.data).slice(0, 500));
+    return response.data;
+  } catch (err) {
+    console.log('DIGICUST ERROR MESSAGE:', err.message);
+    console.log('DIGICUST ERROR CODE:', err.code);
+    console.log('DIGICUST 400 REASON:', JSON.stringify(err.response?.data));
+    throw err;
   }
 }
-
-module.exports = { processWithDigicust, sendToDigicust: processWithDigicust };
+module.exports = { sendToDigicust: processWithDigicust, processWithDigicust };
