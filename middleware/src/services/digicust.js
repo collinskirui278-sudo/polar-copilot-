@@ -37,6 +37,7 @@ if (safeCountry === 'import' || safeCountry === 'export') {
   form.append('strategyId', strategyId);
   form.append('caseData', JSON.stringify({ reference: fileName }));
 
+  try {
   const response = await axios.post(
     process.env.DIGICUST_API_URL,
     form,
@@ -49,6 +50,10 @@ if (safeCountry === 'import' || safeCountry === 'export') {
     }
   );
   return response.data;
+} catch (err) {
+  console.log('DIGICUST 400 REASON:', JSON.stringify(err.response?.data));
+  throw err;
+  }
 }
 
 module.exports = { processWithDigicust, sendToDigicust: processWithDigicust };
