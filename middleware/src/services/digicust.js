@@ -54,7 +54,8 @@ if (safeCountry === 'import' || safeCountry === 'export') {
       }
     );
     console.log('[DIGICUST] Got response status:', response.status);
-    console.log('[DIGICUST] Got response data:', JSON.stringify(response.data).slice(0, 500));
+    console.log('[DIGICUST] Case keys:', Object.keys(response.data?.case || {}));
+console.log('[DIGICUST] Full case:', JSON.stringify(response.data?.case || {}));
     return {
   success: true,
   declaration_id: response.data?.case?.id || response.data?.case?.caseId || response.data?.case?.reference || fileName,
