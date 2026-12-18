@@ -54,4 +54,14 @@ router.post('/ipn', async (req, res) => {
   } catch (e) { console.log(e.message); res.json({ ok: true }); }
 });
 
+router.get('/register-ipn', async (req, res) => {
+  try {
+    const token = await getToken();
+    const r = await axios.post(`${PESAPAL_BASE}/api/URLSetup/RegisterIPN`, {
+      url: "https://polar-copilot-production.up.railway.app/api/pesapal/ipn",
+      ipn_notification_type: "GET"
+    }, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" } });
+    res.json(r.data);
+  } catch (e) { res.status(500).json(e.response?.data || e.message); }
+});
 module.exports = router;
