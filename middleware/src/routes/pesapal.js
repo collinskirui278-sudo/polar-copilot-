@@ -63,5 +63,11 @@ router.get('/register-ipn', async (req, res) => {
     }, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" } });
     res.json(r.data);
   } catch (e) { res.status(500).json(e.response?.data || e.message); }
+})
+  ;router.get('/test-token', async (req, res) => {
+  try {
+    const token = await getToken();
+    res.json({ ok: true, token_start: token ? token.slice(0,20) : null, token_length: token ? token.length : 0 });
+  } catch (e) { res.status(500).json({ ok: false, error: e.response?.data || e.message }); }
 });
 module.exports = router;
