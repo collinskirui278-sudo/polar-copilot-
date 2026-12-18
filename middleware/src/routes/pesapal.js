@@ -64,10 +64,13 @@ router.get('/register-ipn', async (req, res) => {
     res.json(r.data);
   } catch (e) { res.status(500).json(e.response?.data || e.message); }
 })
-  ;router.get('/test-token', async (req, res) => {
+  router.get('/test-token', async (req, res) => {
   try {
-    const token = await getToken();
-    res.json({ ok: true, token_start: token ? token.slice(0,20) : null, token_length: token ? token.length : 0 });
-  } catch (e) { res.status(500).json({ ok: false, error: e.response?.data || e.message }); }
+    const r = await axios.post(`${PESAPAL_BASE}/api/Auth/RequestToken`, {
+      consumer_key: PESAPAL_CONSUMER_KEY,
+      consumer_secret: PESAPAL_CONSUMER_SECRET
+    }, { headers: { Accept: "application/json", "Content-Type": "application/json" } });
+    res.json({ raw: r.data });
+  } catch (e) { res.status(500).json({ raw_error: e.response?.data || e.message }); }
 });
 module.exports = router;
