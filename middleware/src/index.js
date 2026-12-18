@@ -9,6 +9,7 @@ require('dotenv').config()
 const validateRoute = require('./routes/validate')
 const digicustRoute = require('./routes/digicust')
 const packRoute = require('./routes/pack')
+const pesapalRoute = require('./routes/pesapal')
 
 const app = express()
 
@@ -27,7 +28,9 @@ app.get('/', (req, res) => {
       'POST /api/digicust/upload',
       'GET /api/digicust/result/:id',
       'POST /api/digicust/webhook',
-      'POST /api/pack/generate'
+      'POST /api/pack/generate',
+      'POST /api/pesapal/topup',
+      'POST /api/pesapal/ipn'
     ]
   })
 })
@@ -35,12 +38,17 @@ app.get('/', (req, res) => {
 app.use('/api/validate', validateRoute)
 app.use('/api/digicust', digicustRoute)
 app.use('/api/pack', packRoute)
+app.use('/api/pesapal', pesapalRoute)
 
 app.use((req, res) => {
-  res.status(404).json({ success: false, error: 'Route not found: ' + req.path })
+  res.status(404).json({ error: 'Route not found' })
 })
 
-const PORT = process.env.PORT || 3001
-app.listen(PORT, () => {
-  console.log(`Polar Copilot Middleware running on port ${PORT}`)
+app.use((err, req, res, next) => {
+  console.error('Middleware error:', err)
+  res.status(500).json({ error: 'Internal server error', details: err.message })
 })
+
+const PORT = process.env.PORT || 8080
+app.listen(PORT, () => console.log(`Middleware running on port ${PORT}`))
+module.exports = app
